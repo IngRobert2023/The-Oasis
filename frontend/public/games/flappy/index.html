@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Flappy OASIS</title>
+  <style>
+    body {
+      margin: 0;
+      background: #000;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      margin: auto;
+      background: #111;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game")
+const ctx = canvas.getContext("2d")
+
+canvas.width = 400
+canvas.height = 600
+
+let bird = {
+  x: 80,
+  y: 200,
+  velocity: 0
+}
+
+let gravity = 0.5
+let pipes = []
+let score = 0
+
+function spawnPipe() {
+  let height = Math.random() * 300 + 50
+  pipes.push({
+    x: 400,
+    top: height,
+    bottom: height + 150
+  })
+}
+
+setInterval(spawnPipe, 2000)
+
+function update() {
+  bird.velocity += gravity
+  bird.y += bird.velocity
+
+  pipes.forEach(pipe => {
+    pipe.x -= 2
+
+    // colisión
+    if (
+      bird.x > pipe.x &&
+      bird.x < pipe.x + 50 &&
+      (bird.y < pipe.top || bird.y > pipe.bottom)
+    ) {
+      alert("Game Over - Score: " + score)
+      document.location.reload()
+    }
+
+    if (pipe.x === 80) score++
+  })
+
+  if (bird.y > canvas.height) {
+    fetch("http://localhost:4000/api/ranking", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + localStorage.getItem("token")
+        },
+        body: JSON.stringify({
+            game_id: 1,
+            score: score
+        })
+        })
+
+        alert("Score guardado: " + score)
+        document.location.reload()
+    document.location.reload()
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+
+  // bird
+  ctx.fillStyle = "violet"
+  ctx.fillRect(bird.x, bird.y, 20, 20)
+
+  // pipes
+  ctx.fillStyle = "green"
+  pipes.forEach(pipe => {
+    ctx.fillRect(pipe.x, 0, 50, pipe.top)
+    ctx.fillRect(pipe.x, pipe.bottom, 50, canvas.height)
+  })
+
+  // score
+  ctx.fillStyle = "white"
+  ctx.fillText("Score: " + score, 10, 20)
+}
+
+function loop() {
+  update()
+  draw()
+  requestAnimationFrame(loop)
+}
+
+document.addEventListener("keydown", () => {
+  bird.velocity = -8
+})
+
+loop()
+</script>
+
+</body>
+</html>
